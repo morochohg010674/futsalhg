@@ -22,9 +22,36 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           PKG=$(grep -oE 'applicationId\s*=?\s*"[^"]+"' app/build.gradle* | head -1 | cut -d'"' -f2)
           if [ -z "$PKG" ]; then PKG="com.aistudio.app"; fi
-          if [ ! -f app/google-services.json ]; then
-            echo "{\"project_info\":{\"project_number\":\"123456789012\",\"project_id\":\"demo-app\"},\"client\":[{\"client_info\":{\"mobilesdk_app_id\":\"1:123456789012:android:1234567890abcdef\",\"android_client_info\":{\"package_name\":\"$PKG\"}},\"oauth_client\":[{\"client_id\":\"https://googleusercontent.com\",\"client_type\":3}],\"api_key\":[{\"current_key\":\"AIzaSyDummyKeyForBuildOnly1234567890\"}]}]}" > app/google-services.json
-          fi
+          mkdir -p app/src/main/res/values
+          cat << 'EOF' > app/src/main/res/values/auth_dummy.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="default_web_client_id" translatable="false">https://googleusercontent.com</string>
+          </resources>
+          EOF
+          cat << EOF > app/google-services.json
+          {
+            "project_info": {
+              "project_number": "123456789012",
+              "project_id": "demo-app"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:123456789012:android:1234567890abcdef",
+                  "android_client_info": {
+                    "package_name": "$PKG"
+                  }
+                },
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyDummyKeyForBuildOnly1234567890"
+                  }
+                ]
+              }
+            ]
+          }
+          EOF
       - name: Generar APK
         run: gradle assembleDebug --no-daemon
       - name: Subir APK
