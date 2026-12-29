@@ -20,8 +20,10 @@ jobs:
       - name: Preparar entorno y licencias
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          if [ ! -f app/google-services.json ] && [ -f firebase.json ]; then
-            echo '{"project_info":{"project_number":"123456789012","project_id":"demo-app"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:1234567890abcdef","android_client_info":{"package_name":"com.example.app"}},"api_key":[{"current_key":"AIzaSyDummyKeyForBuildOnly1234567890"}]}]}' > app/google-services.json
+          PKG=$(grep -oE 'applicationId\s*=?\s*"[^"]+"' app/build.gradle* | head -1 | cut -d'"' -f2)
+          if [ -z "$PKG" ]; then PKG="com.aistudio.app"; fi
+          if [ ! -f app/google-services.json ]; then
+            echo "{\"project_info\":{\"project_number\":\"123456789012\",\"project_id\":\"demo-app\"},\"client\":[{\"client_info\":{\"mobilesdk_app_id\":\"1:123456789012:android:1234567890abcdef\",\"android_client_info\":{\"package_name\":\"$PKG\"}},\"api_key\":[{\"current_key\":\"AIzaSyDummyKeyForBuildOnly1234567890\"}]}]}" > app/google-services.json
           fi
       - name: Generar APK
         run: gradle assembleDebug --no-daemon
