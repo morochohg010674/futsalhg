@@ -15,10 +15,9 @@ jobs:
           java-version: '17'
       - name: Preparar entorno
         run: |
-          chmod +x gradlew
-          if [ ! -f app/google-services.json ] && [ -f firebase.json ]; then
+            if [ ! -f app/google-services.json ] && [ -f firebase.json ]; then
             echo '{"project_info":{"project_number":"123456789012","project_id":"demo-app"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:1234567890abcdef","android_client_info":{"package_name":"com.example.app"}},"api_key":[{"current_key":"AIzaSyDummyKeyForBuildOnly1234567890"}]}]}' > app/google-services.json
-          fi
+            fi
       - name: Generar APK
         run: ./gradlew assembleDebug
       - name: Subir APK
