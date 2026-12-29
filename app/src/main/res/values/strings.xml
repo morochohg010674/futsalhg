@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">FUTSALHG</string>
+    <string name="sign_in_google">Continuar con Google</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="tab_standings">Posiciones</string>
+    <string name="tab_matches">Partidos</string>
+    <string name="tab_teams">Equipos</string>
+    <string name="tab_scorers">Goleadores</string>
+    <string name="tab_suspended">Suspendidos</string>
+    <string name="print_match_sheet">Imprimir planilla</string>
+    <string name="share_match_sheet">Compartir PDF</string>
+    <string name="create_tournament">Crear torneo</string>
+    <string name="generate_fixture">Generar fixture</string>
+</resources>

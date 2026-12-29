@@ -1,0 +1,6 @@
+{
+  "name": "FUTSALHG",
+  "description": "Gestión de torneos de futsal: equipos, partidos, planillas de juego imprimibles, goleadores, suspendidos y tabla de posiciones.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

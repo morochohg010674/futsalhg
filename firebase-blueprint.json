@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "Tournament": {
+      "title": "Tournament",
+      "description": "A futsal tournament managed by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "name": { "type": "string", "description": "Tournament title (2-80 chars)" },
+        "season": { "type": "string", "description": "Season or edition label (1-30 chars)" },
+        "venue": { "type": "string", "description": "Main sports hall or venue (0-100 chars)" },
+        "winPoints": { "type": "integer", "description": "Points awarded for a win (1-10)" },
+        "drawPoints": { "type": "integer", "description": "Points awarded for a draw (0-5)" },
+        "lossPoints": { "type": "integer", "description": "Points awarded for a loss (0-5)" },
+        "maxPlayersPerTeam": { "type": "integer", "description": "Default max players per team (5-30)" },
+        "categories": { "type": "array", "items": { "type": "string" }, "description": "Tournament category labels (e.g. Sub 9, Sub 11, Femenino)" },
+        "format": { "type": "string", "enum": ["SINGLE_GROUP_1_ROUND", "SINGLE_GROUP_2_ROUNDS", "TWO_GROUPS_1_ROUND_SEMI", "TWO_GROUPS_2_ROUNDS_SEMI"], "description": "Tournament format and group/knockout structure" },
+        "status": { "type": "string", "enum": ["ACTIVE", "FINISHED"], "description": "Tournament status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "name", "season", "venue", "winPoints", "drawPoints", "lossPoints", "maxPlayersPerTeam", "status", "createdAt", "updatedAt"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "A futsal team registered in a tournament.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "tournamentId": { "type": "string", "description": "Parent tournament document ID" },
+        "name": { "type": "string", "description": "Team name (2-60 chars)" },
+        "shortName": { "type": "string", "description": "Team abbreviation (2-5 chars)" },
+        "coachName": { "type": "string", "description": "Head coach name (0-60 chars)" },
+        "colorHex": { "type": "string", "description": "Team badge hex color (#RRGGBB)" },
+        "crestBase64": { "type": "string", "description": "Optional Base64-encoded compressed team crest image (0-100000 chars)" },
+        "maxPlayers": { "type": "integer", "description": "Maximum allowed players for this team (5-30)" },
+        "category": { "type": "string", "description": "Category label within the tournament (1-30 chars)" },
+        "group": { "type": "string", "enum": ["A", "B"], "description": "Group assignment for two-group tournaments" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "tournamentId", "name", "shortName", "coachName", "colorHex", "crestBase64", "maxPlayers", "createdAt", "updatedAt"]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "A player belonging to a futsal team.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "tournamentId": { "type": "string", "description": "Parent tournament document ID" },
+        "teamId": { "type": "string", "description": "Registered team document ID" },
+        "name": { "type": "string", "description": "Player full name (2-60 chars)" },
+        "jerseyNumber": { "type": "integer", "description": "Jersey number (1-99)" },
+        "position": { "type": "string", "enum": ["PORTERO", "CIERRE", "ALA", "PIVOT", "UNIVERSAL"], "description": "Futsal tactical position" },
+        "captain": { "type": "boolean", "description": "Whether player is team captain" },
+        "birthDate": { "type": "string", "description": "Player date of birth (0-15 chars, e.g. dd/MM/yyyy)" },
+        "nationalId": { "type": "string", "description": "Player national ID card / cedula number (0-25 chars)" },
+        "suspendedMatches": { "type": "integer", "description": "Number of pending suspension matches (0-20)" },
+        "suspensionReason": { "type": "string", "description": "Optional suspension reason (0-80 chars)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "tournamentId", "teamId", "name", "jerseyNumber", "position", "captain", "suspendedMatches", "suspensionReason", "createdAt", "updatedAt"]
+    },
+    "FutsalMatch": {
+      "title": "FutsalMatch",
+      "description": "A scheduled, live, or finished futsal match.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "tournamentId": { "type": "string", "description": "Parent tournament document ID" },
+        "matchday": { "type": "integer", "description": "Matchday number (1-100)" },
+        "stageLabel": { "type": "string", "description": "Stage or round label (1-40 chars)" },
+        "category": { "type": "string", "description": "Category label within the tournament (1-30 chars)" },
+        "group": { "type": "string", "enum": ["", "A", "B"], "description": "Optional group label for group-stage matches" },
+        "phase": { "type": "string", "enum": ["REGULAR", "SEMIFINAL", "THIRD_PLACE", "FINAL"], "description": "Competition phase of the match" },
+        "homeTeamId": { "type": "string", "description": "Home team ID" },
+        "awayTeamId": { "type": "string", "description": "Away team ID" },
+        "homeTeamName": { "type": "string", "description": "Home team display name" },
+        "awayTeamName": { "type": "string", "description": "Away team display name" },
+        "venue": { "type": "string", "description": "Court or venue name (0-100 chars)" },
+        "refereeName": { "type": "string", "description": "Assigned referee name (0-60 chars)" },
+        "scheduledMillis": { "type": "integer", "description": "Scheduled timestamp in epoch millis" },
+        "status": { "type": "string", "enum": ["PROGRAMADO", "EN_JUEGO", "FINALIZADO"], "description": "Match lifecycle status" },
+        "homeGoals": { "type": "integer", "description": "Home goals count" },
+        "awayGoals": { "type": "integer", "description": "Away goals count" },
+        "homeFouls": { "type": "integer", "description": "Home accumulated fouls" },
+        "awayFouls": { "type": "integer", "description": "Away accumulated fouls" },
+        "notes": { "type": "string", "description": "Referee or sheet observations (0-400 chars)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId", "tournamentId", "matchday", "stageLabel",
+        "homeTeamId", "awayTeamId", "homeTeamName", "awayTeamName",
+        "venue", "refereeName", "scheduledMillis", "status",
+        "homeGoals", "awayGoals", "homeFouls", "awayFouls", "notes",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "MatchEvent": {
+      "title": "MatchEvent",
+      "description": "A goal or disciplinary card event recorded in a match.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "tournamentId": { "type": "string", "description": "Parent tournament document ID" },
+        "matchId": { "type": "string", "description": "Parent match document ID" },
+        "teamId": { "type": "string", "description": "Scoring or carded team ID" },
+        "playerId": { "type": "string", "description": "Player document ID or UNASSIGNED" },
+        "playerName": { "type": "string", "description": "Player display name (1-60 chars)" },
+        "jerseyNumber": { "type": "integer", "description": "Player jersey number (0-99)" },
+        "eventType": { "type": "string", "enum": ["GOL", "AMARILLA", "ROJA", "AZUL"], "description": "Match event type" },
+        "minute": { "type": "integer", "description": "Match minute (0-90)" },
+        "ownGoal": { "type": "boolean", "description": "True if goal was an own goal" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId", "tournamentId", "matchId", "teamId",
+        "playerId", "playerName", "jerseyNumber", "eventType",
+        "minute", "ownGoal", "createdAt", "updatedAt"
+      ]
+    },
+    "UserBranding": {
+      "title": "UserBranding",
+      "description": "Administrator application branding and guest invite configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "appName": { "type": "string", "description": "Custom application display name (2-30 chars)" },
+        "appLogoBase64": { "type": "string", "description": "Optional Base64-encoded compressed application logo (0-100000 chars)" },
+        "guestAccessEnabled": { "type": "boolean", "description": "Whether read-only guest access is active for this admin's tournaments" },
+        "guestInviteCode": { "type": "string", "description": "Active guest invitation code (0-32 chars)" },
+        "guestDownloadUrl": { "type": "string", "description": "Optional APK or store download URL shared in guest invites (0-300 chars)" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"], "description": "App light/dark mode preference" },
+        "primaryColorHex": { "type": "string", "description": "Primary accent hex color (#RRGGBB)" },
+        "secondaryColorHex": { "type": "string", "description": "Secondary accent hex color (#RRGGBB)" },
+        "backgroundColorHex": { "type": "string", "description": "Optional custom background hex color (#RRGGBB or empty for default)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "appLogoBase64", "createdAt", "updatedAt"]
+    },
+    "GuestInvite": {
+      "title": "GuestInvite",
+      "description": "Shareable read-only guest invitation mapping an invite code to an admin tournament workspace and download URL.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "description": "Owner administrator Firebase Auth UID" },
+        "inviteCode": { "type": "string", "description": "Unique invite code matching document ID" },
+        "appName": { "type": "string", "description": "Display app name (2-30 chars)" },
+        "downloadUrl": { "type": "string", "description": "Optional APK or app download URL (0-300 chars)" },
+        "active": { "type": "boolean", "description": "Whether this invite is currently enabled" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["adminUid", "inviteCode", "appName", "downloadUrl", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserBranding" },
+      "description": "Administrator app branding and guest access settings."
+    },
+    "/guestInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/GuestInvite" },
+      "description": "Publicly resolvable (for signed-in users) read-only guest invite links."
+    },
+    "/users/{userId}/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/Tournament" },
+      "description": "User-owned futsal tournaments."
+    },
+    "/users/{userId}/tournaments/{tournamentId}/teams/{teamId}": {
+      "schema": { "$ref": "#/entities/Team" },
+      "description": "Teams registered in a tournament."
+    },
+    "/users/{userId}/tournaments/{tournamentId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/Player" },
+      "description": "Players belonging to teams within a tournament."
+    },
+    "/users/{userId}/tournaments/{tournamentId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/FutsalMatch" },
+      "description": "Matches scheduled or played in a tournament."
+    },
+    "/users/{userId}/tournaments/{tournamentId}/matchEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/MatchEvent" },
+      "description": "Goals and disciplinary cards logged in a match."
+    }
+  }
+}

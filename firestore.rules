@@ -1,0 +1,342 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasGuestAccessEnabled(userId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/users/$(userId)) &&
+             get(/databases/$(database)/documents/users/$(userId)).data.get('guestAccessEnabled', false) == true;
+    }
+
+    function isValidCategoryLabel(label) {
+      return label is string && label.size() >= 1 && label.size() <= 30;
+    }
+
+    function isValidCategoriesList(cats) {
+      return cats is list && cats.size() >= 1 && cats.size() <= 15 && isValidCategoryLabel(cats[0]);
+    }
+
+    function isValidTournament(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.season is string && data.season.size() >= 1 && data.season.size() <= 30 &&
+             data.venue is string && data.venue.size() <= 100 &&
+             data.winPoints is int && data.winPoints >= 1 && data.winPoints <= 10 &&
+             data.drawPoints is int && data.drawPoints >= 0 && data.drawPoints <= 5 &&
+             data.lossPoints is int && data.lossPoints >= 0 && data.lossPoints <= 5 &&
+             (!('maxPlayersPerTeam' in data) || (data.maxPlayersPerTeam is int && data.maxPlayersPerTeam >= 5 && data.maxPlayersPerTeam <= 30)) &&
+             (!('categories' in data) || isValidCategoriesList(data.categories)) &&
+             (!('format' in data) || data.format in ['SINGLE_GROUP_1_ROUND', 'SINGLE_GROUP_2_ROUNDS', 'TWO_GROUPS_1_ROUND_SEMI', 'TWO_GROUPS_2_ROUNDS_SEMI']) &&
+             data.status in ['ACTIVE', 'FINISHED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTeam(data, userId, tournamentId) {
+      return data.userId == userId &&
+             data.tournamentId == tournamentId &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+             data.shortName is string && data.shortName.size() >= 2 && data.shortName.size() <= 5 &&
+             data.coachName is string && data.coachName.size() <= 60 &&
+             data.colorHex is string && data.colorHex.size() == 7 && data.colorHex.matches('^#[0-9A-Fa-f]{6}$') &&
+             (!('crestBase64' in data) || (data.crestBase64 is string && data.crestBase64.size() <= 100000)) &&
+             (!('maxPlayers' in data) || (data.maxPlayers is int && data.maxPlayers >= 5 && data.maxPlayers <= 30)) &&
+             (!('category' in data) || isValidCategoryLabel(data.category)) &&
+             (!('group' in data) || data.group in ['A', 'B']) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlayer(data, userId, tournamentId) {
+      return data.userId == userId &&
+             data.tournamentId == tournamentId &&
+             isValidId(data.teamId) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+             data.jerseyNumber is int && data.jerseyNumber >= 1 && data.jerseyNumber <= 99 &&
+             data.position in ['PORTERO', 'CIERRE', 'ALA', 'PIVOT', 'UNIVERSAL'] &&
+             data.captain is bool &&
+             (!('birthDate' in data) || (data.birthDate is string && data.birthDate.size() <= 15)) &&
+             (!('nationalId' in data) || (data.nationalId is string && data.nationalId.size() <= 25)) &&
+             (!('suspendedMatches' in data) || (data.suspendedMatches is int && data.suspendedMatches >= 0 && data.suspendedMatches <= 20)) &&
+             (!('suspensionReason' in data) || (data.suspensionReason is string && data.suspensionReason.size() <= 80)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatch(data, userId, tournamentId) {
+      return data.userId == userId &&
+             data.tournamentId == tournamentId &&
+             data.matchday is int && data.matchday >= 1 && data.matchday <= 100 &&
+             data.stageLabel is string && data.stageLabel.size() >= 1 && data.stageLabel.size() <= 40 &&
+             (!('category' in data) || isValidCategoryLabel(data.category)) &&
+             (!('group' in data) || data.group in ['', 'A', 'B']) &&
+             (!('phase' in data) || data.phase in ['REGULAR', 'SEMIFINAL', 'THIRD_PLACE', 'FINAL']) &&
+             isValidId(data.homeTeamId) &&
+             isValidId(data.awayTeamId) &&
+             data.homeTeamId != data.awayTeamId &&
+             data.homeTeamName is string && data.homeTeamName.size() >= 1 && data.homeTeamName.size() <= 60 &&
+             data.awayTeamName is string && data.awayTeamName.size() >= 1 && data.awayTeamName.size() <= 60 &&
+             data.venue is string && data.venue.size() <= 100 &&
+             data.refereeName is string && data.refereeName.size() <= 60 &&
+             data.scheduledMillis is int && data.scheduledMillis >= 0 &&
+             data.status in ['PROGRAMADO', 'EN_JUEGO', 'FINALIZADO'] &&
+             data.homeGoals is int && data.homeGoals >= 0 && data.homeGoals <= 99 &&
+             data.awayGoals is int && data.awayGoals >= 0 && data.awayGoals <= 99 &&
+             data.homeFouls is int && data.homeFouls >= 0 && data.homeFouls <= 99 &&
+             data.awayFouls is int && data.awayFouls >= 0 && data.awayFouls <= 99 &&
+             data.notes is string && data.notes.size() <= 400 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatchEvent(data, userId, tournamentId) {
+      return data.userId == userId &&
+             data.tournamentId == tournamentId &&
+             isValidId(data.matchId) &&
+             isValidId(data.teamId) &&
+             isValidId(data.playerId) &&
+             data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 60 &&
+             data.jerseyNumber is int && data.jerseyNumber >= 0 && data.jerseyNumber <= 99 &&
+             data.eventType in ['GOL', 'AMARILLA', 'ROJA', 'AZUL'] &&
+             data.minute is int && data.minute >= 0 && data.minute <= 90 &&
+             data.ownGoal is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidUserBranding(data, userId) {
+      return data.userId == userId &&
+             data.appLogoBase64 is string && data.appLogoBase64.size() <= 100000 &&
+             (!('appName' in data) || (data.appName is string && data.appName.size() >= 2 && data.appName.size() <= 30)) &&
+             (!('guestAccessEnabled' in data) || data.guestAccessEnabled is bool) &&
+             (!('guestInviteCode' in data) || (data.guestInviteCode is string && data.guestInviteCode.size() <= 32 && (data.guestInviteCode == '' || isValidId(data.guestInviteCode)))) &&
+             (!('guestDownloadUrl' in data) || (data.guestDownloadUrl is string && data.guestDownloadUrl.size() <= 300 && (data.guestDownloadUrl == '' || data.guestDownloadUrl.matches('^https?://.+')))) &&
+             (!('themeMode' in data) || data.themeMode in ['SYSTEM', 'LIGHT', 'DARK']) &&
+             (!('primaryColorHex' in data) || isValidHexColor(data.primaryColorHex)) &&
+             (!('secondaryColorHex' in data) || isValidHexColor(data.secondaryColorHex)) &&
+             (!('backgroundColorHex' in data) || (data.backgroundColorHex is string && (data.backgroundColorHex == '' || isValidHexColor(data.backgroundColorHex)))) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGuestInvite(data, inviteCode) {
+      return data.adminUid is string &&
+             data.inviteCode == inviteCode &&
+             data.appName is string && data.appName.size() >= 2 && data.appName.size() <= 30 &&
+             data.downloadUrl is string && data.downloadUrl.size() <= 300 &&
+             (data.downloadUrl == '' || data.downloadUrl.matches('^https?://.+')) &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /guestInvites/{inviteCode} {
+      allow get: if isSignedIn() && isValidId(inviteCode);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(inviteCode) &&
+                       isOwner(incoming().adminUid) &&
+                       isValidGuestInvite(incoming(), inviteCode) &&
+                       incoming().keys().hasAll(['adminUid', 'inviteCode', 'appName', 'downloadUrl', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['adminUid', 'inviteCode', 'appName', 'downloadUrl', 'active', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(inviteCode) &&
+                       isOwner(existing().adminUid) &&
+                       isOwner(incoming().adminUid) &&
+                       incoming().adminUid == existing().adminUid &&
+                       incoming().inviteCode == existing().inviteCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidGuestInvite(incoming(), inviteCode) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['appName', 'downloadUrl', 'active', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(inviteCode) && isOwner(existing().adminUid);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || (isSignedIn() && resource != null && resource.data.get('guestAccessEnabled', false) == true);
+
+      allow create: if isOwner(userId) &&
+                       isValidUserBranding(incoming(), userId) &&
+                       incoming().keys().hasAll(['userId', 'appLogoBase64', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'appName', 'appLogoBase64', 'guestAccessEnabled', 'guestInviteCode', 'guestDownloadUrl', 'themeMode', 'primaryColorHex', 'secondaryColorHex', 'backgroundColorHex', 'createdAt', 'updatedAt']);
+
+      allow update: if isOwner(userId) &&
+                       isValidUserBranding(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['appName', 'appLogoBase64', 'guestAccessEnabled', 'guestInviteCode', 'guestDownloadUrl', 'themeMode', 'primaryColorHex', 'secondaryColorHex', 'backgroundColorHex', 'updatedAt']);
+
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/tournaments/{tournamentId} {
+      allow list: if isOwner(userId) || hasGuestAccessEnabled(userId);
+      allow get: if (isOwner(userId) || hasGuestAccessEnabled(userId)) && isValidId(tournamentId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(tournamentId) &&
+                       isValidTournament(incoming(), userId) &&
+                       incoming().maxPlayersPerTeam is int &&
+                       incoming().keys().hasAll(['userId', 'name', 'season', 'venue', 'winPoints', 'drawPoints', 'lossPoints', 'maxPlayersPerTeam', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'season', 'venue', 'winPoints', 'drawPoints', 'lossPoints', 'maxPlayersPerTeam', 'categories', 'format', 'status', 'createdAt', 'updatedAt']);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(tournamentId) &&
+                       isValidTournament(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'season', 'venue', 'winPoints', 'drawPoints', 'lossPoints', 'maxPlayersPerTeam', 'categories', 'format', 'status', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(tournamentId);
+
+      match /teams/{teamId} {
+        allow list: if (isOwner(userId) || hasGuestAccessEnabled(userId)) && isValidId(tournamentId);
+        allow get: if (isOwner(userId) || hasGuestAccessEnabled(userId)) && isValidId(tournamentId) && isValidId(teamId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(tournamentId) &&
+                         isValidId(teamId) &&
+                         isValidTeam(incoming(), userId, tournamentId) &&
+                         incoming().crestBase64 is string &&
+                         incoming().maxPlayers is int &&
+                         incoming().keys().hasAll(['userId', 'tournamentId', 'name', 'shortName', 'coachName', 'colorHex', 'crestBase64', 'maxPlayers', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'tournamentId', 'name', 'shortName', 'coachName', 'colorHex', 'crestBase64', 'maxPlayers', 'category', 'group', 'createdAt', 'updatedAt']) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/tournaments/$(tournamentId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(tournamentId) &&
+                         isValidId(teamId) &&
+                         isValidTeam(incoming(), userId, tournamentId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().tournamentId == existing().tournamentId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'shortName', 'coachName', 'colorHex', 'crestBase64', 'maxPlayers', 'category', 'group', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(tournamentId) && isValidId(teamId);
+      }
+
+      match /players/{playerId} {
+        allow list: if (isOwner(userId) || hasGuestAccessEnabled(userId)) && isValidId(tournamentId);
+        allow get: if (isOwner(userId) || hasGuestAccessEnabled(userId)) && isValidId(tournamentId) && isValidId(playerId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(tournamentId) &&
+                         isValidId(playerId) &&
+                         isValidPlayer(incoming(), userId, tournamentId) &&
+                         incoming().suspendedMatches is int &&
+                         incoming().suspensionReason is string &&
+                         incoming().keys().hasAll(['userId', 'tournamentId', 'teamId', 'name', 'jerseyNumber', 'position', 'captain', 'suspendedMatches', 'suspensionReason', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'tournamentId', 'teamId', 'name', 'jerseyNumber', 'position', 'captain', 'birthDate', 'nationalId', 'suspendedMatches', 'suspensionReason', 'createdAt', 'updatedAt']) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/tournaments/$(tournamentId)/teams/$(incoming().teamId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(tournamentId) &&
+                         isValidId(playerId) &&
+                         isValidPlayer(incoming(), userId, tournamentId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().tournamentId == existing().tournamentId &&
+                         incoming().teamId == existing().teamId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'jerseyNumber', 'position', 'captain', 'birthDate', 'nationalId', 'suspendedMatches', 'suspensionReason', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(tournamentId) && isValidId(playerId);
+      }
+
+      match /matches/{matchId} {
+        allow list: if (isOwner(userId) || hasGuestAccessEnabled(userId)) && isValidId(tournamentId);
+        allow get: if (isOwner(userId) || hasGuestAccessEnabled(userId)) && isValidId(tournamentId) && isValidId(matchId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(tournamentId) &&
+                         isValidId(matchId) &&
+                         isValidMatch(incoming(), userId, tournamentId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'tournamentId', 'matchday', 'stageLabel',
+                           'homeTeamId', 'awayTeamId', 'homeTeamName', 'awayTeamName',
+                           'venue', 'refereeName', 'scheduledMillis', 'status',
+                           'homeGoals', 'awayGoals', 'homeFouls', 'awayFouls', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'tournamentId', 'matchday', 'stageLabel', 'category', 'group', 'phase',
+                           'homeTeamId', 'awayTeamId', 'homeTeamName', 'awayTeamName',
+                           'venue', 'refereeName', 'scheduledMillis', 'status',
+                           'homeGoals', 'awayGoals', 'homeFouls', 'awayFouls', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/tournaments/$(tournamentId)/teams/$(incoming().homeTeamId)) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/tournaments/$(tournamentId)/teams/$(incoming().awayTeamId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(tournamentId) &&
+                         isValidId(matchId) &&
+                         isValidMatch(incoming(), userId, tournamentId) &&
+                         existing().status != 'FINALIZADO' &&
+                         incoming().userId == existing().userId &&
+                         incoming().tournamentId == existing().tournamentId &&
+                         incoming().homeTeamId == existing().homeTeamId &&
+                         incoming().awayTeamId == existing().awayTeamId &&
+                         incoming().createdAt == existing().createdAt && (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['matchday', 'stageLabel', 'category', 'group', 'phase', 'venue', 'refereeName', 'scheduledMillis', 'notes', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'homeGoals', 'awayGoals', 'homeFouls', 'awayFouls', 'notes', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['homeTeamName', 'awayTeamName', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(tournamentId) && isValidId(matchId);
+      }
+
+      match /matchEvents/{eventId} {
+        allow list: if (isOwner(userId) || hasGuestAccessEnabled(userId)) && isValidId(tournamentId);
+        allow get: if (isOwner(userId) || hasGuestAccessEnabled(userId)) && isValidId(tournamentId) && isValidId(eventId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(tournamentId) &&
+                         isValidId(eventId) &&
+                         isValidMatchEvent(incoming(), userId, tournamentId) &&
+                         incoming().keys().hasAll(['userId', 'tournamentId', 'matchId', 'teamId', 'playerId', 'playerName', 'jerseyNumber', 'eventType', 'minute', 'ownGoal', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'tournamentId', 'matchId', 'teamId', 'playerId', 'playerName', 'jerseyNumber', 'eventType', 'minute', 'ownGoal', 'createdAt', 'updatedAt']) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/tournaments/$(tournamentId)/matches/$(incoming().matchId)) &&
+                         get(/databases/$(database)/documents/users/$(userId)/tournaments/$(tournamentId)/matches/$(incoming().matchId)).data.status != 'FINALIZADO';
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) &&
+                         isValidId(tournamentId) &&
+                         isValidId(eventId) && (
+                           !existsAfter(/databases/$(database)/documents/users/$(userId)/tournaments/$(tournamentId)/matches/$(existing().matchId)) ||
+                           get(/databases/$(database)/documents/users/$(userId)/tournaments/$(tournamentId)/matches/$(existing().matchId)).data.status != 'FINALIZADO'
+                         );
+      }
+    }
+  }
+}
