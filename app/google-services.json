@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "98758703879-4qe8u2uc5u0oaivbcfbeubee4fecrqv2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.copafutsal.krmvqt",
+            "certificate_hash": "090f7750ec7c46b4e7bc8d32d108379e1e3450db"
+          }
+        },
+        {
           "client_id": "98758703879-6m72i0bqtnnqa3rp41d0956c803pki9r.apps.googleusercontent.com",
           "client_type": 3
         }
