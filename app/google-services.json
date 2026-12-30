@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "98758703879",
+    "project_id": "futsalhg",
+    "storage_bucket": "futsalhg.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:98758703879:android:f9d8849f553c17d28d23a2",
+        "android_client_info": {
+          "package_name": "com.aistudio.copafutsal.krmvqt"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "98758703879-6m72i0bqtnnqa3rp41d0956c803pki9r.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB_83d43NkUkpfQZpo_TBihLc73hTm4bB4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "98758703879-6m72i0bqtnnqa3rp41d0956c803pki9r.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
