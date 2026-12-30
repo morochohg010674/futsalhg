@@ -17,9 +17,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-      - name: Preparar entorno y licencias
+      - name: Preparar entorno, firma y licencias
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
           PKG=$(grep -oE 'applicationId\s*=?\s*"[^"]+"' app/build.gradle* | head -1 | cut -d'"' -f2)
           if [ -z "$PKG" ]; then PKG="com.aistudio.app"; fi
           mkdir -p app/src/main/res/values
@@ -58,5 +61,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: futsalhg-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.
         
